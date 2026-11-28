@@ -175,3 +175,10 @@ uvicorn src.api.main:app --port 8000                 # http://localhost:8000/doc
 API_URL=http://localhost:8000 streamlit run src/api/app.py
 python -m src.monitoring.loop --skip-fetch           # drift -> retrain -> promote
 ```
+
+---
+
+## License
+
+Copyright © 2026 Junaid Muhammad. **All rights reserved.** This repository is public for academic evaluation only; no
+license to use, copy, modify or distribute it is granted. See [LICENSE](LICENSE).
