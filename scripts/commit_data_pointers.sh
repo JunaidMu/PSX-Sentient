@@ -20,7 +20,7 @@ fi
 REPO="${GITHUB_REPOSITORY:-JunaidMu/PSX-Sentient}"
 REMOTE="https://x-access-token:${GITHUB_DATA_TOKEN}@github.com/${REPO}.git"
 DAY="$(date -u +%Y-%m-%d)"
-INDEX="$(mktemp)"
+INDEX="$(mktemp -u)"  # path only: git creates the index (an empty file is rejected as corrupt)
 export GIT_INDEX_FILE="$INDEX" GIT_AUTHOR_NAME="psx-sentient-bot" GIT_AUTHOR_EMAIL="psx-sentient-bot@users.noreply.github.com"
 export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
 
