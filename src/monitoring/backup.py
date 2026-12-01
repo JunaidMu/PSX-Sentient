@@ -22,7 +22,8 @@ import sqlite3
 import tempfile
 
 MLFLOW_DB = Path(os.environ.get("MLFLOW_DB_PATH", "mlflow_server/mlflow.db"))
-SNAPSHOT_GLOBS = ("psx_historical_data/*.dvc", "psx_historical_data/new_batch/*.dvc", "dvc.lock", "reports/*.json")
+SNAPSHOT_GLOBS = ("psx_historical_data/*.dvc", "psx_historical_data/new_batch/*.dvc", "dvc.lock", "reports/*.json",
+                  "psx_historical_data/ledger/*.csv")  # the live track record itself, not just its pointer
 
 
 def bucket_name() -> str | None:

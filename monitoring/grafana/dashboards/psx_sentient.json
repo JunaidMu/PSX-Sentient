@@ -2,7 +2,7 @@
   "uid": "psx-sentient",
   "title": "PSX-Sentient \u2014 serving & drift",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "10s",
   "time": {
     "from": "now-30m",
@@ -441,6 +441,138 @@
           "placement": "bottom"
         }
       }
+    },
+    {
+      "id": 20,
+      "type": "row",
+      "title": "Live track record (prediction ledger)",
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 21,
+      "title": "Final UP/DOWN calls right vs chance",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 8,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "psx_live_call_precision",
+          "legendFormat": "Live"
+        },
+        {
+          "refId": "B",
+          "expr": "psx_live_chance_call_precision",
+          "legendFormat": "Chance"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 22,
+      "title": "Accuracy vs always-NEUTRAL",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 32,
+        "w": 8,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "psx_live_accuracy",
+          "legendFormat": "Live"
+        },
+        {
+          "refId": "B",
+          "expr": "psx_live_baseline_neutral_accuracy",
+          "legendFormat": "Always NEUTRAL"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 23,
+      "title": "Evidence collected",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 32,
+        "w": 8,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "psx_live_trading_days",
+          "legendFormat": "Trading days"
+        },
+        {
+          "refId": "B",
+          "expr": "psx_live_calls",
+          "legendFormat": "Calls"
+        },
+        {
+          "refId": "C",
+          "expr": "psx_live_established",
+          "legendFormat": "Established (1=yes)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 20
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
     }
   ]
 }

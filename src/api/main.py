@@ -27,7 +27,8 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from fastapi import Depends, FastAPI, Header, HTTPException
-from prometheus_client import Counter, Gauge, Histogram
+from prometheus_client import REGISTRY, Counter, Gauge, Histogram
+from prometheus_client.core import GaugeMetricFamily
 from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel, Field
 
@@ -72,6 +73,43 @@ DRIFT_SHARE = Gauge("psx_drift_share", "Share of market features drifting vs. tr
 FEATURE_PSI = Gauge("psx_feature_psi", "PSI of each feature vs. training data", ["feature"])
 PRED_PSI = Gauge("psx_prediction_class_psi", "PSI of the predicted-class mix vs. training")
 RETRAIN_FLAG = Gauge("psx_retrain_recommended", "1 when the drift rule recommends retraining")
+SCORECARD_PATH = Path("reports/ledger_scorecard.json")
+
+
+class LiveScorecardCollector:
+    """Exports the live prediction ledger's scorecard (reports/ledger_scorecard.json) on every scrape."""
+
+    def collect(self):
+        try:
+            card = json.loads(SCORECARD_PATH.read_text(encoding="utf-8"))
+        except Exception:
+            return
+        metrics = {
+            "psx_live_trading_days": ("Scored trading days in the live ledger", card.get("trading_days")),
+            "psx_live_stock_days": ("Scored stock-days in the live ledger", card.get("stock_days")),
+        }
+        fs, mc = card.get("final_signal") or {}, card.get("model_call") or {}
+        metrics.update({
+            "psx_live_call_precision": ("Share of final UP/DOWN calls that were right (live)", fs.get("call_precision")),
+            "psx_live_direction_hit_rate": ("Share of final UP/DOWN calls with the right direction (live)", fs.get("direction_hit_rate")),
+            "psx_live_calls": ("Final UP/DOWN calls scored (live)", fs.get("calls")),
+            "psx_live_accuracy": ("Accuracy of the final signal over all stock-days (live)", fs.get("accuracy")),
+            "psx_live_model_call_precision": ("Share of the model's raw UP/DOWN calls that were right (live)", mc.get("call_precision")),
+            "psx_live_baseline_neutral_accuracy": ("Accuracy of always predicting NEUTRAL on the same days",
+                                                   (card.get("baseline_always_neutral") or {}).get("accuracy")),
+            "psx_live_chance_call_precision": ("Expected precision of random UP/DOWN calls on the same days",
+                                               card.get("chance_call_precision")),
+            "psx_live_established": ("1 once the ledger has enough evidence (>=20 days and >=200 calls)",
+                                     1 if card.get("status") == "established" else 0),
+        })
+        for name, (doc, value) in metrics.items():
+            if value is not None:
+                g = GaugeMetricFamily(name, doc)
+                g.add_metric([], float(value))
+                yield g
+
+
+REGISTRY.register(LiveScorecardCollector())
 
 
 class PredictRequest(BaseModel):
@@ -113,7 +151,7 @@ def root() -> dict[str, Any]:
         "version": app.version,
         "status": "ok",
         "endpoints": {"docs": "/docs", "health": "/health", "model": "/model", "predict": "/predict",
-                      "latest_signals": "/signals/latest", "premarket": "/premarket",
+                      "latest_signals": "/signals/latest", "premarket": "/premarket", "scorecard": "/scorecard",
                       "drift": "/drift", "metrics": "/metrics"},
     }
 
@@ -276,6 +314,14 @@ def drift_check(last_n: int = 3000) -> dict[str, Any]:
                              reference_end=CHAMPION.info.get("train_end", "2025-12-31"))
     _publish_drift(report)
     return {k: v for k, v in report.items() if k != "features"}
+
+
+@app.get("/scorecard")
+def scorecard() -> dict[str, Any]:
+    """Live track record: every morning's served predictions scored against the next official PSX close."""
+    if not SCORECARD_PATH.exists():
+        raise HTTPException(404, "No live scorecard yet; it is built by the daily pre-market job")
+    return json.loads(SCORECARD_PATH.read_text(encoding="utf-8"))
 
 
 @app.get("/history/{symbol}")

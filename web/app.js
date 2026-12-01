@@ -409,8 +409,9 @@ async function renderMonitoring() {
   setActiveNav("monitoring");
   const app = $("#app");
   app.innerHTML = `<div class="page-head"><div><h1>Model monitoring</h1><p>Loading…</p></div></div>`;
-  const [model, versions, drift] = await Promise.all([
-    api("/model").catch(() => null), api("/model/versions").catch(() => ({ versions: [] })), api("/drift").catch(() => null)]);
+  const [model, versions, drift, card] = await Promise.all([
+    api("/model").catch(() => null), api("/model/versions").catch(() => ({ versions: [] })), api("/drift").catch(() => null),
+    api("/scorecard").catch(() => null)]);
   const served = model?.served || {};
   const lr = model?.last_retraining;
 
@@ -454,6 +455,8 @@ async function renderMonitoring() {
         <div class="kpi-sub">${lr ? `compared on ${fmtDate(lr.compare_window[0])} – ${fmtDate(lr.compare_window[1])}` : "No retraining yet"}</div></div>
     </div>
 
+    ${liveTrackRecord(card)}
+
     <div class="grid grid-2 section">
       <div class="card"><div class="card-head"><div><h2>Feature drift (PSI)</h2>
         <p>${drift ? `Window ${fmtDate(drift.current_range[0])} – ${fmtDate(drift.current_range[1])} vs training data. Red = significant (PSI ≥ 0.2)` : ""}</p></div></div>
@@ -476,6 +479,42 @@ async function renderMonitoring() {
         scales: { x: { grid: { color: "#eef1f6" }, ticks: { color: "#94a3b8" } }, y: { grid: { display: false }, ticks: { color: "#334155", font: { size: 11 } } } } },
     });
   }
+}
+
+/* ---------------- Live track record (prediction ledger) ---------------- */
+function liveTrackRecord(card) {
+  const head = `<div class="card-head"><div><h2>Live track record</h2>
+    <p>Every morning's served signals, saved before the market opens and scored against the next official PSX close.</p></div>`;
+  if (!card || !card.trading_days) {
+    const n = card?.recorded_days?.length || 0;
+    return `<div class="card section">${head}</div>
+      <div class="empty">${n ? `${n} day(s) recorded, waiting for the next official close to score them.` : "No predictions recorded yet."}</div></div>`;
+  }
+  const f = card.final_signal, m = card.model_call;
+  const rng = (r) => (r ? `${pct(r[0], 0)} – ${pct(r[1], 0)}` : "—");
+  const early = card.status !== "established";
+  const badgeHtml = early
+    ? `<span class="chip warn">Early: ${card.trading_days}/${card.min_trading_days} days · ${f.calls}/${card.min_calls} calls — not enough data to judge yet</span>`
+    : `<span class="chip pos">Established track record</span>`;
+  const days = card.daily.slice().reverse().map((d) => `<tr><td>${fmtDate(d.session)}</td><td>v${esc(d.model_version)}</td>
+      <td class="num">${d.market_avg_move_pct >= 0 ? "+" : ""}${d.market_avg_move_pct}%</td><td class="num">${d.moved}/30</td>
+      <td class="num">${d.calls}</td><td class="num">${d.calls_right}</td><td class="num">${d.direction_right}/${d.calls}</td>
+      <td class="num">${pct(d.accuracy, 0)}</td></tr>`).join("");
+  return `<div class="card section">${head}${badgeHtml}</div>
+    <div class="grid grid-4" style="margin-bottom:18px">
+      <div class="stat"><div class="l">Scored sessions</div><div class="v">${card.trading_days} days · ${card.stock_days} stock-days</div>
+        <div class="l">${fmtDate(card.first_session)} → ${fmtDate(card.last_session)}</div></div>
+      <div class="stat"><div class="l">Final UP/DOWN calls right</div><div class="v">${f.calls ? pct(f.call_precision, 0) : "—"} <span class="muted" style="font-size:12px">(${f.calls_right}/${f.calls})</span></div>
+        <div class="l">95% range ${rng(f.call_precision_95)} · chance ≈ ${pct(card.chance_call_precision, 0)}</div></div>
+      <div class="stat"><div class="l">Right direction on calls</div><div class="v">${f.calls ? pct(f.direction_hit_rate, 0) : "—"} <span class="muted" style="font-size:12px">(${f.direction_right}/${f.calls})</span></div>
+        <div class="l">Model's raw calls right: ${m.calls ? pct(m.call_precision, 0) : "—"} (${m.calls_right}/${m.calls})</div></div>
+      <div class="stat"><div class="l">Overall accuracy</div><div class="v">${pct(f.accuracy, 0)}</div>
+        <div class="l">Always-NEUTRAL on the same days: ${pct(card.baseline_always_neutral.accuracy, 0)}</div></div>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>Session</th><th>Model</th><th>Market avg</th><th>Stocks that moved</th>
+      <th>Calls</th><th>Exactly right</th><th>Right direction</th><th>Accuracy</th></tr></thead><tbody>${days}</tbody></table></div>
+    <p class="faint" style="font-size:12.5px;margin:14px 0 0">"Moved" = beyond the stock's volatility-scaled threshold (the rule the model was trained on).
+      A few days of results are mostly luck; judge the model after ~${card.min_trading_days} trading days and ~${card.min_calls} calls.</p></div>`;
 }
 
 /* ---------------- About ---------------- */

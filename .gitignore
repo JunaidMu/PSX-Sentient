@@ -43,3 +43,5 @@ reports/drift_report.json
 reports/retrain_decision.json
 reports/gate_result.json
 reports/new_batch_fetch.json
+/psx_historical_data/ledger
+reports/ledger_scorecard.json
