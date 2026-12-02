@@ -1,6 +1,6 @@
 outs:
-- md5: e228b0b02586827fbffa902dbb01705c.dir
-  size: 717929
-  nfiles: 20
+- md5: 5259a0785f26d7ae275490b62d910980.dir
+  size: 978352
+  nfiles: 27
   hash: md5
   path: daily

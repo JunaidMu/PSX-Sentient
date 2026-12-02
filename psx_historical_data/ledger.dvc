@@ -1,0 +1,6 @@
+outs:
+- md5: 5eccf66fa2cf70e23a7e168137beed8a.dir
+  size: 23682
+  nfiles: 3
+  hash: md5
+  path: ledger
