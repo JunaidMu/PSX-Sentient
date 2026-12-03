@@ -46,7 +46,13 @@ jobs:
           dvc remote modify origin --local auth basic
           dvc remote modify origin --local user "$DAGSHUB_USER"
           dvc remote modify origin --local password "$DAGSHUB_TOKEN"
-          dvc pull psx_historical_data/stocks_with_macro.csv.dvc psx_historical_data/new_batch/stocks_with_macro_new.csv.dvc
+          # DagsHub sometimes cuts a download short (TransferEncodingError); retry before failing the run
+          for attempt in 1 2 3; do
+            dvc pull psx_historical_data/stocks_with_macro.csv.dvc psx_historical_data/new_batch/stocks_with_macro_new.csv.dvc && exit 0
+            echo "::warning::DVC pull attempt $attempt failed; retrying in 30s"
+            sleep 30
+          done
+          exit 1
       - name: Data validation + retrain (dvc repro)
         run: dvc repro --force
       - name: Model-evaluation gate (fixed Test_2026 vs production benchmark)
