@@ -199,8 +199,11 @@ def build_scorecard() -> dict[str, Any]:
         "baseline_always_neutral": {"accuracy": round(float((df["actual"] == "NEUTRAL").mean()), 4)},
         "baseline_momentum": _metrics(df, "momentum_signal"),
         "by_model_version": {str(v): _metrics(g, "final_signal") for v, g in df.groupby("model_version")},
+        # days rebuilt afterwards from that morning's saved inputs (e.g. the price feed was down), not served live
+        "reconstructed_sessions": sorted(df.loc[df["source"] == "reconstructed", "session"].unique().tolist()),
         "daily": [
             {"session": s, "as_of": str(g["as_of"].iloc[0]), "model_version": str(g["model_version"].iloc[0]),
+             "source": str(g["source"].iloc[0]),
              "market_avg_move_pct": round(float(g["ret"].mean() * 100), 2),
              "moved": int((g["actual"] != "NEUTRAL").sum()), **_metrics(g, "final_signal")}
             for s, g in df.groupby("session")

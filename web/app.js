@@ -496,7 +496,8 @@ function liveTrackRecord(card) {
   const badgeHtml = early
     ? `<span class="chip warn">Early: ${card.trading_days}/${card.min_trading_days} days · ${f.calls}/${card.min_calls} calls — not enough data to judge yet</span>`
     : `<span class="chip pos">Established track record</span>`;
-  const days = card.daily.slice().reverse().map((d) => `<tr><td>${fmtDate(d.session)}</td><td>v${esc(d.model_version)}</td>
+  const rebuilt = card.reconstructed_sessions || [];
+  const days = card.daily.slice().reverse().map((d) => `<tr><td>${fmtDate(d.session)}${d.source === "reconstructed" ? ' <span class="chip warn" title="Not served live: rebuilt afterwards from that morning\'s saved inputs">rebuilt</span>' : ""}</td><td>v${esc(d.model_version)}</td>
       <td class="num">${d.market_avg_move_pct >= 0 ? "+" : ""}${d.market_avg_move_pct}%</td><td class="num">${d.moved}/30</td>
       <td class="num">${d.calls}</td><td class="num">${d.calls_right}</td><td class="num">${d.direction_right}/${d.calls}</td>
       <td class="num">${pct(d.accuracy, 0)}</td></tr>`).join("");
@@ -514,7 +515,8 @@ function liveTrackRecord(card) {
     <div class="table-wrap"><table><thead><tr><th>Session</th><th>Model</th><th>Market avg</th><th>Stocks that moved</th>
       <th>Calls</th><th>Exactly right</th><th>Right direction</th><th>Accuracy</th></tr></thead><tbody>${days}</tbody></table></div>
     <p class="faint" style="font-size:12.5px;margin:14px 0 0">"Moved" = beyond the stock's volatility-scaled threshold (the rule the model was trained on).
-      A few days of results are mostly luck; judge the model after ~${card.min_trading_days} trading days and ~${card.min_calls} calls.</p></div>`;
+      A few days of results are mostly luck; judge the model after ~${card.min_trading_days} trading days and ~${card.min_calls} calls.
+      ${rebuilt.length ? `<br><b>Rebuilt</b> (${rebuilt.map(fmtDate).join(", ")}): the live price feed failed that morning, so the day's signals were rebuilt afterwards from the exact inputs saved that morning (same model, same news snapshot, data up to the previous close). The method reproduced a live day exactly before it was used.` : ""}</p></div>`;
 }
 
 /* ---------------- About ---------------- */
