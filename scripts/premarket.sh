@@ -7,7 +7,7 @@ export PYTHONPATH="${PYTHONPATH:-/app}"
 git config --global --add safe.directory "$(pwd)" 2>/dev/null
 
 echo "==> $(date -u) pre-market run"
-echo "==> 1. latest prices + macro (psxdata API, Yahoo/FRED) and features"
+echo "==> 1. latest prices from the official PSX Market Summary files (macro: Yahoo/FRED) and features"
 python -m src.data.fetch_new_batch || echo "price fetch failed, keeping the previous batch"
 python -m src.monitoring.batch
 
@@ -22,7 +22,7 @@ python -m src.monitoring.ledger all || echo "ledger failed"
 
 echo "==> 5. version today's data + ledger: DVC -> DagsHub, pointers -> git 'data' branch"
 dvc add psx_historical_data/daily psx_historical_data/news psx_historical_data/ledger \
-  psx_historical_data/new_batch/stocks_with_macro_new.csv \
+  psx_historical_data/new_batch/stocks_with_macro_new.csv psx_historical_data/new_batch/corporate_actions.csv \
   && dvc push || echo "DVC versioning skipped (no remote credentials?)"
 sh scripts/commit_data_pointers.sh
 

@@ -116,7 +116,14 @@ def score_day(pred: pd.DataFrame, session: str, closes: pd.DataFrame) -> pd.Data
     out = pred.copy()
     out["session"] = session
     out["close_session"] = out["symbol"].map(close)
-    out["ret"] = np.log(out["close_session"] / out["close_as_of"])
+    base = out["close_as_of"]
+    if "prev_close" in closes:  # bonus/split on the session: measure from PSX's adjusted previous close
+        from src.data.fetch_new_batch import classify_adjustment
+
+        psx_prev = out["symbol"].map(closes.set_index("symbol")["prev_close"])
+        split = [classify_adjustment(a, b) == "split_or_bonus" for a, b in zip(base.astype(float), psx_prev.astype(float))]
+        base = base.where(~pd.Series(split, index=out.index), psx_prev)
+    out["ret"] = np.log(out["close_session"] / base)
     out["barrier"] = np.maximum(BARRIER_FLOOR, BARRIER_VOL_MULT * out["vol_20d"])
     out["actual"] = [label(r, v) if pd.notna(r) and pd.notna(v) else None for r, v in zip(out["ret"], out["vol_20d"])]
     out["momentum_signal"] = np.where(out["ret_5d"] > out["vol_20d"], "UP", np.where(out["ret_5d"] < -out["vol_20d"], "DOWN", "NEUTRAL"))
