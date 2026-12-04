@@ -1,0 +1,5 @@
+outs:
+- md5: 1853d52083500a3bcca1e64961f0ba3c
+  size: 1812
+  hash: md5
+  path: corporate_actions.csv
