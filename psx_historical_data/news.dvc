@@ -1,6 +1,6 @@
 outs:
-- md5: aa2d1d918142aa5957cd79310f509582.dir
-  size: 97826
+- md5: c13d19b1414b449a9e1b801680e395d7.dir
+  size: 105752
   nfiles: 1
   hash: md5
   path: news
