@@ -1,5 +1,5 @@
 outs:
-- md5: 2b9680e88a0eb412a1a854cd0da331d7
-  size: 571904
+- md5: 6ad4cc035564be23790c1a971d324e79
+  size: 576545
   hash: md5
   path: stocks_with_macro_new.csv
